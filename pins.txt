@@ -1,0 +1,32 @@
+// Catit Pixi Smart Feeder 43752 (Tuya WBR3 / RTL8720CF): OpenBeken pinout
+// Paste ONCE in the OpenBeken web console (Web App > Console), then reboot.
+// Pin number = PAxx number. Role names are the ones listed by /api/pins.
+
+// PA03/PA04: motor H-bridge (forward = 1/0, reverse = 0/1, brake = 1/1)
+SetPinRole 3 Rel
+SetPinChannel 3 1
+SetPinRole 4 Rel
+SetPinChannel 4 2
+// PA14: power for the IR emitters (portion sensor, and LED5 for the hopper level sensor)
+SetPinRole 14 Rel
+SetPinChannel 14 3
+// PA12: passive buzzer, PWM driven by the script only
+SetPinRole 12 PWM_ScriptOnly
+SetPinChannel 12 4
+// PA18: fault LED (status LED board), active low
+SetPinRole 18 LED_n
+SetPinChannel 18 5
+// PA17: Wi-Fi LED (status LED board), active low
+SetPinRole 17 WifiLED_n
+// PA02: portion sensor ("FOOD" connector). Very short pulses: must be counted by interrupt.
+SetPinRole 2 Counter_r
+SetPinChannel 2 40
+// PA07: hopper level (1 = food present), only valid with the IR on. External pull-up.
+SetPinRole 7 dInput_NoPullUp
+SetPinChannel 7 12
+// PA11: power source (1 = USB present). External pull-up.
+SetPinRole 11 dInput_NoPullUp
+SetPinChannel 11 13
+// PA19: button, active low, external pull-up, handled by the script
+SetPinRole 19 Btn_ScriptOnly
+SetPinChannel 19 14
