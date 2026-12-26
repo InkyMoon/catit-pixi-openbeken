@@ -169,8 +169,8 @@ SetChannelPrivate 49 1
 
 // ---------- 4. Time and buzzer ----------
 startDriver NTP
+// Timezone and daylight saving time: Europe/Paris
 ntp_timeZoneOfs 1
-// Daylight saving time (Europe/Paris): last Sunday of March 2:00 (+1 h), last Sunday of October 3:00
 TIME_setDST 0 3 1 2 1 0 10 1 3 0
 PWMFrequency 2100
 
@@ -184,12 +184,14 @@ alias req_feed if $CH26==0&&$CH36==1 then start_feed
 addChangeHandler Channel20 > 0 req_feed
 alias feed_button setChannel 20 $CH23
 alias offline_feed backlog setChannel 32 0; feed_button
-// Button: short press = feed Button_portions if Button_enabled; 5 s press = safe mode (AP).
+// Button: short press = feed Button_portions if Button_enabled; 5 s press = safe mode (AP), also only if Button_enabled.
+// With the button disabled, 5 quick power cycles (under 30 s each) still reach safe mode.
 // The button pin produces a fake click at power-on: ignored thanks to the boot guard (ch36).
 alias btn_feed if $CH24==1&&$CH36==1 then feed_button
+alias btn_hold if $CH24==1&&$CH36==1 then SafeMode
 setButtonTimes 50 1 5
 addEventHandler OnClick 19 btn_feed
-addEventHandler OnHold 19 SafeMode
+addEventHandler OnHold 19 btn_hold
 alias meal1 backlog setChannel 48 $CH49; setChannel 20 $CH53
 alias meal2 backlog setChannel 48 $CH49; setChannel 20 $CH56
 alias meal3 backlog setChannel 48 $CH49; setChannel 20 $CH59

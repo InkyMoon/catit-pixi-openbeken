@@ -12,7 +12,7 @@ Teardown, flashing and stock firmware analysis: [Elektroda topic](https://www.el
 - **Schedule**: 4 meals (hour, minute, portions; 0 = disabled), only when `Auto_mode` is on. It runs on the device with NTP time and daylight saving time, so it keeps working without Home Assistant or Wi-Fi.
 - **Settings stored in flash** (`prog.bat` in LittleFS), restored at boot.
 - **Hopper level** every 5 s; fault LED solid on a jam, blinking when empty.
-- **Button**: short press = feed `Button_portions` (if `Button_enabled`); 5 s press = safe mode (AP).
+- **Button**: short press = feed `Button_portions` (if `Button_enabled`); 5 s press = safe mode (AP), also only if `Button_enabled`. With the button disabled, 5 quick power cycles still reach safe mode.
 - **Boot guard**: button and feed requests are ignored for 10 s after boot.
 - **Offline fallback** (as in the stock firmware): without valid time, feed `Button_portions` every 8 hours.
 
@@ -33,6 +33,8 @@ Tested on OpenBeken 1.18.327 to 1.18.329.
 1. Flash OpenBeken (see the Elektroda topic), connect it to Wi-Fi and to your MQTT broker.
 2. Paste `pins.txt` in the web console, reboot.
 3. `./deploy.sh <device IP>` (Python 3 and curl). Or upload `autoexec.bat` from the web app (LittleFS tab), but see the size note below.
+   Set the timezone (and optionally a local time server) at build time; the default is Europe/Paris:
+   `TIMEZONE=America/Chicago NTP_SERVER=192.168.1.10 ./deploy.sh <device IP>`
 4. In the web app, run `scheduleHADiscovery 1` to create the Home Assistant entities.
 
 The device gets the script **without comments**: the OpenBeken HTTP upload truncates files above ~10 KB on this chip.

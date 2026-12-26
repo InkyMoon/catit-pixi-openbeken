@@ -1,6 +1,37 @@
 #!/usr/bin/env python3
 # Generates autoexec.bat (commented source) for the Catit Pixi Smart Feeder running OpenBeken.
 # Do not edit autoexec.bat by hand: edit this file, then run ./deploy.sh <device IP>.
+import os, re, zoneinfo
+# Build-time settings (environment variables). The defaults reproduce the original script.
+TIMEZONE = os.environ.get("TIMEZONE") or "Europe/Paris"     # IANA name, e.g. America/Chicago
+NTP_SERVER = os.environ.get("NTP_SERVER") or ""             # empty = OpenBeken's configured server
+if NTP_SERVER and not re.fullmatch(r"[A-Za-z0-9.-]+", NTP_SERVER):
+    raise SystemExit(f"invalid NTP_SERVER: {NTP_SERVER!r}")
+
+def tz_commands(name):
+    """OpenBeken offset and DST commands, from the POSIX rule at the end of the system tz file."""
+    zoneinfo.ZoneInfo(name)                                 # rejects unknown or unsafe names
+    path = next((f for f in (os.path.join(d, name) for d in zoneinfo.TZPATH) if os.path.isfile(f)), None)
+    if not path: raise SystemExit(f"no system tz file for {name} (install tzdata)")
+    posix = open(path, "rb").read().rstrip(b"\n").rsplit(b"\n", 1)[-1].decode()
+    ab = r"(?:<[^>]+>|[A-Za-z]+)"; of = r"[+-]?\d+(?::\d+)?"
+    m = re.fullmatch(rf"{ab}({of})(?:{ab}({of})?,M(\d+)\.(\d)\.(\d)(?:/(\d+))?,M(\d+)\.(\d)\.(\d)(?:/(\d+))?)?", posix)
+    if not m: raise SystemExit(f"unsupported timezone rule for {name}: {posix}")
+    def minutes(t):                                         # POSIX offsets are west-positive
+        h, _, mi = t.lstrip("+-").partition(":")
+        return (1 if t[0] == "-" else -1) * (int(h)*60 + int(mi or 0))
+    std = minutes(m[1]); h, mi = divmod(abs(std), 60); sign = "-" if std < 0 else ""
+    cmds = [f"ntp_timeZoneOfs {sign}{h}" + (f":{mi:02d}" if mi else "")]
+    if m[3]:
+        dst = (minutes(m[2]) if m[2] else std + 60) - std
+        if dst <= 0 or any(int(x or 2) > 23 for x in (m[6], m[10])):
+            raise SystemExit(f"unsupported DST rule for {name}: {posix}")
+        def rule(mon, week, day, hour, add):                # OpenBeken: week 0 = last, Sunday = 1
+            return f"{0 if week == '5' else week} {mon} {int(day)+1} {int(hour or 2)} {add}"
+        cmds.append("TIME_setDST " + rule(m[3], m[4], m[5], m[6], 1 if dst == 60 else dst)
+                    + " " + rule(m[7], m[8], m[9], m[10], 0))
+    return cmds
+
 P = [23, 24, 25, 50] + list(range(51, 63))          # settings stored in flash
 W = [1009,1013,1019,1021,1031,1033,1039,1049,1051,1061,1063,1069,1087,1091,1093,1097]
 DEF = {23: 1, 24: 1, 25: 0}
@@ -87,9 +118,9 @@ for c in priv: a(f"SetChannelPrivate {c} 1")
 a("")
 a("// ---------- 4. Time and buzzer ----------")
 a("startDriver NTP")
-a("ntp_timeZoneOfs 1")
-a("// Daylight saving time (Europe/Paris): last Sunday of March 2:00 (+1 h), last Sunday of October 3:00")
-a("TIME_setDST 0 3 1 2 1 0 10 1 3 0")
+if NTP_SERVER: a(f"ntp_setServer {NTP_SERVER}")
+a(f"// Timezone and daylight saving time: {TIMEZONE}")
+o += tz_commands(TIMEZONE)
 a("PWMFrequency 2100")
 a("")
 a("// ---------- 5. Aliases and triggers ----------")
@@ -102,12 +133,14 @@ a("alias req_feed if $CH26==0&&$CH36==1 then start_feed")
 a("addChangeHandler Channel20 > 0 req_feed")
 a("alias feed_button setChannel 20 $CH23")
 a("alias offline_feed backlog setChannel 32 0; feed_button")
-a("// Button: short press = feed Button_portions if Button_enabled; 5 s press = safe mode (AP).")
+a("// Button: short press = feed Button_portions if Button_enabled; 5 s press = safe mode (AP), also only if Button_enabled.")
+a("// With the button disabled, 5 quick power cycles (under 30 s each) still reach safe mode.")
 a("// The button pin produces a fake click at power-on: ignored thanks to the boot guard (ch36).")
 a("alias btn_feed if $CH24==1&&$CH36==1 then feed_button")
+a("alias btn_hold if $CH24==1&&$CH36==1 then SafeMode")
 a("setButtonTimes 50 1 5")
 a("addEventHandler OnClick 19 btn_feed")
-a("addEventHandler OnHold 19 SafeMode")
+a("addEventHandler OnHold 19 btn_hold")
 for n in range(1,5):
     a(f"alias meal{n} backlog setChannel 48 $CH49; setChannel 20 $CH{slot(n)[2]}")
 a("")
@@ -227,5 +260,4 @@ for i, c in enumerate(P):
     a(f"lfs_appendInt prog.bat $CH{c}")
 a("lfs_appendLine prog.bat +0")
 a("return")
-import os
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'autoexec.bat'),'w').write("\n".join(o)+"\n")
