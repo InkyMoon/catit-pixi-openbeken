@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # Generates autoexec.bat (commented source) for the Catit Pixi Smart Feeder running OpenBeken.
 # Do not edit autoexec.bat by hand: edit this file, then run ./deploy.sh <device IP>.
-import os, re, zoneinfo
+import ipaddress, os, re, zoneinfo
 # Build-time settings (environment variables). The defaults reproduce the original script.
 TIMEZONE = os.environ.get("TIMEZONE") or "Europe/Paris"     # IANA name, e.g. America/Chicago
-NTP_SERVER = os.environ.get("NTP_SERVER") or ""             # empty = OpenBeken's configured server
-if NTP_SERVER and not re.fullmatch(r"[A-Za-z0-9.-]+", NTP_SERVER):
-    raise SystemExit(f"invalid NTP_SERVER: {NTP_SERVER!r}")
+NTP_SERVER = os.environ.get("NTP_SERVER") or ""             # IPv4 address; empty = OpenBeken's configured server
+if NTP_SERVER:                                              # OpenBeken does no DNS lookup for NTP
+    try: ipaddress.IPv4Address(NTP_SERVER)
+    except ValueError: raise SystemExit(f"NTP_SERVER must be an IPv4 address, not {NTP_SERVER!r}")
 
 def tz_commands(name):
     """OpenBeken offset and DST commands, from the POSIX rule at the end of the system tz file."""
