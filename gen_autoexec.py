@@ -167,6 +167,8 @@ a("setChannel 49 $hour*60+$minute")
 for n in range(1,5):
     h,m,p = slot(n)
     a(f"if $CH50==1&&$NTPOn==1&&$CH{p}>0&&$CH{h}==$hour&&$CH{m}==$minute&&$CH48!=$CH49 then meal{n}")
+a("// Minute over: forget it, or a single daily meal would be skipped as a duplicate the next day")
+a("if $CH48!=$CH49 then setChannel 48 -1")
 a("if $CH26!=0 then goto main")
 a("// Hopper level: IR on for 500 ms (the sensor needs 200 to 350 ms)")
 a("setChannel 3 1"); a("delay_ms 500")

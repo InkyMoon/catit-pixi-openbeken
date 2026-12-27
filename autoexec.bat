@@ -239,6 +239,8 @@ if $CH50==1&&$NTPOn==1&&$CH53>0&&$CH51==$hour&&$CH52==$minute&&$CH48!=$CH49 then
 if $CH50==1&&$NTPOn==1&&$CH56>0&&$CH54==$hour&&$CH55==$minute&&$CH48!=$CH49 then meal2
 if $CH50==1&&$NTPOn==1&&$CH59>0&&$CH57==$hour&&$CH58==$minute&&$CH48!=$CH49 then meal3
 if $CH50==1&&$NTPOn==1&&$CH62>0&&$CH60==$hour&&$CH61==$minute&&$CH48!=$CH49 then meal4
+// Minute over: forget it, or a single daily meal would be skipped as a duplicate the next day
+if $CH48!=$CH49 then setChannel 48 -1
 if $CH26!=0 then goto main
 // Hopper level: IR on for 500 ms (the sensor needs 200 to 350 ms)
 setChannel 3 1
