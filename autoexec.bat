@@ -234,11 +234,12 @@ addChannel 42 $CH61*1093
 addChannel 42 $CH62*1097
 if $CH42!=$CH43 then prog_changed
 // Schedule: auto mode, valid time, at most one meal per minute
+// Compare with the saved minute (ch49), not the live clock: it could change between two lines
 setChannel 49 $hour*60+$minute
-if $CH50==1&&$NTPOn==1&&$CH53>0&&$CH51==$hour&&$CH52==$minute&&$CH48!=$CH49 then meal1
-if $CH50==1&&$NTPOn==1&&$CH56>0&&$CH54==$hour&&$CH55==$minute&&$CH48!=$CH49 then meal2
-if $CH50==1&&$NTPOn==1&&$CH59>0&&$CH57==$hour&&$CH58==$minute&&$CH48!=$CH49 then meal3
-if $CH50==1&&$NTPOn==1&&$CH62>0&&$CH60==$hour&&$CH61==$minute&&$CH48!=$CH49 then meal4
+if $CH50==1&&$NTPOn==1&&$CH53>0&&$CH51*60+$CH52==$CH49&&$CH48!=$CH49 then meal1
+if $CH50==1&&$NTPOn==1&&$CH56>0&&$CH54*60+$CH55==$CH49&&$CH48!=$CH49 then meal2
+if $CH50==1&&$NTPOn==1&&$CH59>0&&$CH57*60+$CH58==$CH49&&$CH48!=$CH49 then meal3
+if $CH50==1&&$NTPOn==1&&$CH62>0&&$CH60*60+$CH61==$CH49&&$CH48!=$CH49 then meal4
 // Minute over: forget it, or a single daily meal would be skipped as a duplicate the next day
 if $CH48!=$CH49 then setChannel 48 -1
 if $CH26!=0 then goto main
