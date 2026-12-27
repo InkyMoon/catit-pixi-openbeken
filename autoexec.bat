@@ -169,9 +169,8 @@ SetChannelPrivate 49 1
 
 // ---------- 4. Time and buzzer ----------
 startDriver NTP
-// Timezone and daylight saving time: Europe/Paris
-ntp_timeZoneOfs 1
-TIME_setDST 0 3 1 2 1 0 10 1 3 0
+// Timezone and daylight saving time: UTC
+ntp_timeZoneOfs 0
 PWMFrequency 2100
 
 // ---------- 5. Aliases and triggers ----------

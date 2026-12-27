@@ -33,7 +33,7 @@ Tested on OpenBeken 1.18.327 to 1.18.329.
 1. Flash OpenBeken (see the Elektroda topic), connect it to Wi-Fi and to your MQTT broker.
 2. Paste `pins.txt` in the web console, reboot.
 3. `./deploy.sh <device IP>` (Python 3 and curl). Or upload `autoexec.bat` from the web app (LittleFS tab), but see the size note below.
-   Set the timezone (and optionally a local time server) at build time; the default is Europe/Paris. `NTP_SERVER` must be an IPv4 address (OpenBeken does not resolve names for NTP):
+   Set the timezone (and optionally a local time server) at build time; the default is UTC. `NTP_SERVER` must be an IPv4 address (OpenBeken does not resolve names for NTP):
    `TIMEZONE=America/Chicago NTP_SERVER=192.168.1.10 ./deploy.sh <device IP>`
 4. In the web app, run `scheduleHADiscovery 1` to create the Home Assistant entities.
 
